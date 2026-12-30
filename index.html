@@ -1,0 +1,180 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="theme-color" content="#11151b">
+<title>Arabisches Wissensnetz</title>
+<link rel="manifest" href="manifest.webmanifest">
+<style>
+:root{color-scheme:dark;--bg:#11151b;--panel:#1a2029;--panel2:#222b36;--line:#354251;--muted:#9ba8b7;--text:#edf2f7;--gold:#d9ad67;--blue:#77a9d8;--green:#80b99a;--purple:#b59bdd;--red:#d98d86}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:14px/1.45 system-ui,-apple-system,Segoe UI,sans-serif;overflow:hidden}
+button,input,select,textarea{font:inherit;color:inherit}button{border:1px solid var(--line);background:var(--panel2);border-radius:9px;padding:8px 11px;cursor:pointer}button:hover{border-color:#71849a;background:#2a3542}button.primary{background:#80623a;border-color:#a9834d;color:#fff}button.active{outline:2px solid var(--gold)}button:disabled{opacity:.4;cursor:default}
+header{height:58px;display:flex;align-items:center;gap:12px;padding:0 16px;border-bottom:1px solid #29323d;background:#151b23}
+.brand{font-weight:650;letter-spacing:.2px;white-space:nowrap}.brand span{color:var(--gold)}.spacer{flex:1}
+.search{width:min(310px,32vw);background:#0f141a;border:1px solid var(--line);border-radius:9px;padding:9px 12px;outline:none}
+main{height:calc(100dvh - 58px);display:grid;grid-template-columns: minmax(0,1fr) 310px}
+#stage{position:relative;overflow:hidden;background:radial-gradient(circle at 50% 50%,#1b2430 0,#121820 58%,#10151b 100%)}
+#graph{width:100%;height:100%;display:block;touch-action:none;cursor:grab}#graph.dragging{cursor:grabbing}
+.grid{opacity:.28}
+.edge{stroke:#657487;stroke-width:1.6;opacity:.72}.edge.semantic{stroke-dasharray:5 5;stroke:#b59bdd}.edge.label{fill:#aeb9c5;font-size:10px;paint-order:stroke;stroke:#141a22;stroke-width:4px;stroke-linejoin:round}
+.node circle{stroke-width:1.5;filter:drop-shadow(0 3px 6px #0008)}.node text{fill:#f4f6f8;text-anchor:middle;dominant-baseline:middle;pointer-events:none}.node .arabic{font-family:"Noto Naskh Arabic","Amiri","Traditional Arabic",serif;font-size:20px}.node .latin{font-size:10px;fill:#d1d9e1}.node.selected circle{stroke:#fff;stroke-width:3}.node.dim{opacity:.18}
+.kind-root circle{fill:#80623a;stroke:#d9ad67}.kind-verb circle{fill:#294d67;stroke:#77a9d8}.kind-noun circle{fill:#315746;stroke:#80b99a}.kind-participle circle{fill:#57466f;stroke:#b59bdd}.kind-other circle{fill:#4a515b;stroke:#aab4bf}
+.toolbar{position:absolute;top:14px;left:14px;display:flex;gap:7px;flex-wrap:wrap;max-width:calc(100% - 28px)}.toolbar button{background:#1b232dE8;backdrop-filter:blur(8px)}
+.hint{position:absolute;bottom:14px;left:16px;color:#93a0ae;font-size:12px;pointer-events:none}
+.zoom{position:absolute;right:14px;bottom:14px;display:flex;gap:6px}
+aside{background:#171e27;border-left:1px solid #2a3440;padding:17px;overflow:auto}
+.aside-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:14px}h2{font-size:17px;margin:0}h3{font-size:13px;color:#cbd5df;margin:18px 0 8px}
+.muted{color:var(--muted)}.empty{margin-top:42px;text-align:center;color:#a6b1bd}.empty .symbol{font-size:36px;color:var(--gold);margin-bottom:10px}
+.field{display:grid;gap:5px;margin:10px 0}.field label{font-size:12px;color:#aeb9c5}.field input,.field select,.field textarea{width:100%;background:#10161d;border:1px solid var(--line);border-radius:8px;padding:9px;outline:none}.field textarea{min-height:75px;resize:vertical}.field input:focus,.field textarea:focus,.field select:focus{border-color:var(--gold)}
+.arabic-input{font-family:"Noto Naskh Arabic","Amiri","Traditional Arabic",serif;font-size:22px;text-align:right}
+.actions{display:flex;gap:7px;flex-wrap:wrap;margin-top:12px}.danger{color:#efaaa4}.pill{display:inline-block;padding:3px 8px;border-radius:20px;background:#293543;color:#c9d5e0;font-size:11px}
+.detail-list{display:grid;gap:7px}.mini-card{border:1px solid #34404d;border-radius:9px;padding:9px;background:#1d2630;cursor:pointer}.mini-card strong{display:block;font-family:"Noto Naskh Arabic","Amiri",serif;font-size:20px;text-align:right}.mini-card small{color:#aab6c2}
+.overlay{position:absolute;inset:0;background:#0009;display:none;align-items:center;justify-content:center;padding:18px}.overlay.show{display:flex}.modal{width:min(470px,100%);background:#1a222c;border:1px solid #3a4858;border-radius:15px;padding:18px;box-shadow:0 18px 70px #0009}.modal h2{margin-bottom:12px}.modal-actions{display:flex;justify-content:flex-end;gap:8px;margin-top:15px}
+.toast{position:absolute;bottom:58px;left:50%;transform:translateX(-50%);background:#283443;border:1px solid #53677d;border-radius:9px;padding:9px 13px;display:none;white-space:nowrap}
+#detailView{display:none;position:absolute;inset:0;background:#131a22;overflow:hidden}
+.detail-top{position:absolute;top:12px;left:12px;right:12px;z-index:2;display:flex;gap:8px;align-items:center}
+.detail-canvas{position:absolute;inset:0;touch-action:none}
+.detail-title{position:absolute;top:66px;left:18px;color:#aab6c2;font-size:12px}
+.detail-root{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);background:#80623a;border:1px solid var(--gold);border-radius:13px;padding:12px 20px;text-align:center;min-width:110px;box-shadow:0 6px 22px #0008}
+.detail-root b{font:25px "Noto Naskh Arabic","Amiri",serif;display:block}.detail-root small{color:#f3dfbf}
+.detail-child{position:absolute;transform:translate(-50%,-50%);width:130px;border:1px solid #526274;background:#263543;border-radius:11px;padding:9px;text-align:center;box-shadow:0 6px 20px #0007;cursor:pointer}
+.detail-child b{display:block;font:22px "Noto Naskh Arabic","Amiri",serif}.detail-child small{color:#c1ccd7}
+.detail-line{position:absolute;height:2px;background:#64778a;transform-origin:0 50%;opacity:.8}
+@media(max-width:760px){header{padding:0 10px}.brand{font-size:13px}.search{width:34vw}main{grid-template-columns:1fr;grid-template-rows:minmax(0,1fr) 235px}aside{border-left:0;border-top:1px solid #2a3440;padding:12px}.toolbar{top:8px;left:8px}.hint{display:none}.zoom{bottom:8px;right:8px}.empty{margin-top:8px}.detail-top{flex-wrap:wrap}.detail-title{top:102px}}
+</style>
+</head>
+<body>
+<header>
+ <div class="brand"><span>◈</span> Arabisches Wissensnetz</div>
+ <input id="search" class="search" placeholder="Wort oder Wurzel suchen …" aria-label="Suche">
+ <div class="spacer"></div>
+ <button id="exportBtn" title="Daten exportieren">Export</button>
+ <button id="importBtn" title="Daten importieren">Import</button>
+ <input id="fileInput" type="file" accept="application/json,.json" hidden>
+</header>
+<main>
+<section id="stage">
+ <svg id="graph" aria-label="Interaktiver Wissensgraph">
+  <defs><pattern id="dots" width="26" height="26" patternUnits="userSpaceOnUse"><circle cx="1" cy="1" r="1" fill="#435163"/></pattern></defs>
+  <rect width="100%" height="100%" fill="url(#dots)" class="grid"/>
+  <g id="world"><g id="edges"></g><g id="nodes"></g></g>
+ </svg>
+ <div class="toolbar">
+  <button class="primary" id="addBtn">＋ Knoten</button>
+  <button id="connectBtn">↗ Verbinden</button>
+  <button id="detailBtn" disabled>◎ Detailansicht</button>
+  <button id="resetBtn">Ansicht zentrieren</button>
+ </div>
+ <div class="hint">Ziehen: Knoten bewegen · Hintergrund ziehen: Ansicht verschieben · Scrollen: Zoom</div>
+ <div class="zoom"><button id="zoomOut">−</button><button id="zoomIn">＋</button></div>
+ <div id="toast" class="toast"></div>
+ <div id="detailView">
+  <div class="detail-top"><button id="backBtn">← Gesamtansicht</button><button id="addChildBtn" class="primary">＋ Wort hinzufügen</button></div>
+  <div class="detail-title" id="detailHeading"></div>
+  <div class="detail-canvas" id="detailCanvas"></div>
+ </div>
+</section>
+<aside id="side">
+ <div class="aside-head"><h2 id="sideTitle">Wissensnetz</h2><span class="pill" id="countPill">0 Knoten</span></div>
+ <div id="sideContent">
+  <div class="empty"><div class="symbol">◈</div><b>Dein arabisches Wissensnetz</b><p>Wähle einen Knoten aus oder lege deinen ersten Eintrag an.</p><button class="primary" id="emptyAdd">Ersten Knoten anlegen</button></div>
+ </div>
+</aside>
+</main>
+<div class="overlay" id="modalOverlay">
+ <div class="modal">
+  <h2 id="modalTitle">Neuen Knoten anlegen</h2>
+  <div class="field"><label>Arabischer Eintrag</label><input id="fArabic" class="arabic-input" dir="rtl" placeholder="ك ت ب"></div>
+  <div class="field"><label>Umschrift</label><input id="fTrans" placeholder="kataba"></div>
+  <div class="field"><label>Bedeutung / Bezeichnung</label><input id="fMeaning" placeholder="schreiben"></div>
+  <div class="field"><label>Typ</label><select id="fType"><option value="root">Wurzel</option><option value="verb">Verb</option><option value="noun">Substantiv</option><option value="participle">Partizip</option><option value="other">Sonstiges</option></select></div>
+  <div class="field"><label>Notizen / Beispielsatz</label><textarea id="fNotes" placeholder="Eigene Beobachtungen, Beispielsätze …"></textarea></div>
+  <div class="modal-actions"><button id="cancelModal">Abbrechen</button><button class="primary" id="saveNode">Speichern</button></div>
+ </div>
+</div>
+<script>
+const $=id=>document.getElementById(id);
+const colors={root:'#d9ad67',verb:'#77a9d8',noun:'#80b99a',participle:'#b59bdd',other:'#aab4bf'};
+const labels={root:'Wurzel',verb:'Verb',noun:'Substantiv',participle:'Partizip',other:'Sonstiges'};
+let data={nodes:[
+{id:'r1',arabic:'ك ت ب',trans:'k-t-b',meaning:'Schreiben',type:'root',notes:'Wurzel rund um Schreiben und Schrift.',x:0,y:0},
+{id:'n1',arabic:'كَتَبَ',trans:'kataba',meaning:'schreiben',type:'verb',notes:'',x:-190,y:-120},
+{id:'n2',arabic:'كِتَاب',trans:'kitāb',meaning:'Buch',type:'noun',notes:'',x:190,y:-125},
+{id:'n3',arabic:'كَاتِب',trans:'kātib',meaning:'Schriftsteller; Schreibender',type:'participle',notes:'',x:-190,y:130},
+{id:'n4',arabic:'مَكْتَبَة',trans:'maktaba',meaning:'Bibliothek; Buchhandlung',type:'noun',notes:'',x:190,y:130},
+{id:'r2',arabic:'ع ل م',trans:'ʿ-l-m',meaning:'Wissen / Wissen haben',type:'root',notes:'',x:470,y:-40},
+{id:'n5',arabic:'عِلْم',trans:'ʿilm',meaning:'Wissen; Wissenschaft',type:'noun',notes:'',x:650,y:-150}
+],edges:[{from:'r1',to:'n1',label:'Wortbildung'},{from:'r1',to:'n2',label:'Wortbildung'},{from:'r1',to:'n3',label:'Wortbildung'},{from:'r1',to:'n4',label:'Wortbildung'},{from:'r2',to:'n5',label:'Wortbildung'}]};
+let selected=null,connectMode=false,connectFrom=null,editing=null,scale=1,tx=0,ty=0,drag=null,detailRoot=null;
+const svg=$('graph'),world=$('world'),edgesG=$('edges'),nodesG=$('nodes');
+function save(){localStorage.setItem('arabicKnowledgeGraph',JSON.stringify(data));updateCount()}
+function load(){try{const x=JSON.parse(localStorage.getItem('arabicKnowledgeGraph'));if(x&&Array.isArray(x.nodes)&&Array.isArray(x.edges))data=x}catch(e){}}
+function updateCount(){$('countPill').textContent=data.nodes.length+' Knoten'}
+function toast(s){$('toast').textContent=s;$('toast').style.display='block';setTimeout(()=>$('toast').style.display='none',1900)}
+function nodeBy(id){return data.nodes.find(n=>n.id===id)}
+function render(){
+ edgesG.innerHTML='';nodesG.innerHTML='';
+ for(const e of data.edges){const a=nodeBy(e.from),b=nodeBy(e.to);if(!a||!b)continue;
+  const line=document.createElementNS('http://www.w3.org/2000/svg','line');line.setAttribute('x1',a.x);line.setAttribute('y1',a.y);line.setAttribute('x2',b.x);line.setAttribute('y2',b.y);line.setAttribute('class','edge');edgesG.append(line);
+  if(e.label){const t=document.createElementNS('http://www.w3.org/2000/svg','text');t.setAttribute('x',(a.x+b.x)/2);t.setAttribute('y',(a.y+b.y)/2-7);t.setAttribute('class','edge label');t.textContent=e.label;edgesG.append(t)}
+ }
+ for(const n of data.nodes){const g=document.createElementNS('http://www.w3.org/2000/svg','g');g.setAttribute('transform',`translate(${n.x},${n.y})`);g.setAttribute('class',`node kind-${n.type||'other'}${selected===n.id?' selected':''}`);g.dataset.id=n.id;
+  const r=n.type==='root'?43:35;const c=document.createElementNS('http://www.w3.org/2000/svg','circle');c.setAttribute('r',r);g.append(c);
+  const ar=document.createElementNS('http://www.w3.org/2000/svg','text');ar.setAttribute('class','arabic');ar.setAttribute('y',n.trans?-5:0);ar.textContent=n.arabic;g.append(ar);
+  if(n.meaning){const sm=document.createElementNS('http://www.w3.org/2000/svg','text');sm.setAttribute('class','latin');sm.setAttribute('y',15);sm.textContent=n.meaning.length>18?n.meaning.slice(0,17)+'…':n.meaning;g.append(sm)}
+  g.addEventListener('pointerdown',nodeDown);g.addEventListener('click',ev=>{ev.stopPropagation();if(connectMode){chooseConnect(n.id);return}selectNode(n.id)});nodesG.append(g)
+ }
+ world.setAttribute('transform',`translate(${tx},${ty}) scale(${scale})`);
+ updateCount();
+}
+function selectNode(id){selected=id;render();showNode(nodeBy(id));$('detailBtn').disabled=!id||nodeBy(id)?.type!=='root'}
+function showNode(n){
+ if(!n){$('sideTitle').textContent='Wissensnetz';$('sideContent').innerHTML='<div class="empty"><div class="symbol">◈</div><b>Dein arabisches Wissensnetz</b><p>Wähle einen Knoten aus oder lege deinen ersten Eintrag an.</p></div>';return}
+ $('sideTitle').textContent=n.arabic||'Eintrag';
+ const linked=data.edges.filter(e=>e.from===n.id||e.to===n.id).map(e=>nodeBy(e.from===n.id?e.to:e.from)).filter(Boolean);
+ $('sideContent').innerHTML=`<div class="pill">${labels[n.type]||'Sonstiges'}</div>
+ <div class="field"><label>Arabisch</label><input class="arabic-input" dir="rtl" id="editArabic" value="${esc(n.arabic)}"></div>
+ <div class="field"><label>Umschrift</label><input id="editTrans" value="${esc(n.trans||'')}"></div>
+ <div class="field"><label>Bedeutung</label><input id="editMeaning" value="${esc(n.meaning||'')}"></div>
+ <div class="field"><label>Notizen / Beispielsätze</label><textarea id="editNotes">${esc(n.notes||'')}</textarea></div>
+ <div class="actions"><button class="primary" id="applyEdit">Änderungen speichern</button><button id="detailFromSide" ${n.type!=='root'?'disabled':''}>Detailansicht</button><button class="danger" id="deleteNode">Löschen</button></div>
+ <h3>Verknüpfte Einträge (${linked.length})</h3><div class="detail-list">${linked.length?linked.map(x=>{const edge=data.edges.find(e=>(e.from===n.id&&e.to===x.id)||(e.from===x.id&&e.to===n.id));return `<div class="mini-card" style="display:flex;align-items:center;gap:8px"><div data-go="${x.id}" style="flex:1;min-width:0"><strong>${esc(x.arabic)}</strong><small>${esc(x.meaning||labels[x.type])}</small></div><button class="danger" data-unlink="${edge?data.edges.indexOf(edge):-1}" title="Verbindung löschen" aria-label="Verbindung zu ${esc(x.arabic)} löschen">×</button></div>`}).join(''):'<span class="muted">Noch keine Verbindungen.</span>'}</div>
+ <div class="actions"><button id="linkNode">＋ Verbindung erstellen</button></div>`;
+ $('applyEdit').onclick=()=>{n.arabic=$('editArabic').value.trim();n.trans=$('editTrans').value.trim();n.meaning=$('editMeaning').value.trim();n.notes=$('editNotes').value.trim();save();render();showNode(n);toast('Eintrag gespeichert')};
+ $('deleteNode').onclick=()=>{if(confirm('Diesen Knoten samt Verbindungen löschen?')){data.nodes=data.nodes.filter(x=>x.id!==n.id);data.edges=data.edges.filter(e=>e.from!==n.id&&e.to!==n.id);selected=null;save();render();showNode(null)}};
+ $('detailFromSide').onclick=()=>openDetail(n.id);
+ $('linkNode').onclick=()=>{connectMode=true;connectFrom=n.id;$('connectBtn').classList.add('active');toast('Jetzt den zweiten Knoten auswählen')};
+ document.querySelectorAll('[data-go]').forEach(el=>el.onclick=()=>selectNode(el.dataset.go));
+ document.querySelectorAll('[data-unlink]').forEach(el=>el.onclick=ev=>{ev.stopPropagation();const index=Number(el.dataset.unlink);if(index<0||!data.edges[index])return;if(confirm('Diese Verbindung löschen? Der verknüpfte Knoten bleibt erhalten.')){data.edges.splice(index,1);save();render();showNode(n);toast('Verbindung gelöscht')}});
+}
+function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+function chooseConnect(id){if(!connectFrom){connectFrom=id;toast('Jetzt den Zielknoten auswählen');return}if(connectFrom===id){toast('Bitte einen anderen Knoten wählen');return}if(!data.edges.some(e=>(e.from===connectFrom&&e.to===id)||(e.from===id&&e.to===connectFrom))){data.edges.push({from:connectFrom,to:id,label:'Verbindung'});save();render();toast('Verbindung erstellt')}connectMode=false;connectFrom=null;$('connectBtn').classList.remove('active')}
+function openModal(node=null){editing=node?.id||null;$('modalTitle').textContent=node?'Knoten bearbeiten':'Neuen Knoten anlegen';$('fArabic').value=node?.arabic||'';$('fTrans').value=node?.trans||'';$('fMeaning').value=node?.meaning||'';$('fType').value=node?.type||'noun';$('fNotes').value=node?.notes||'';$('modalOverlay').classList.add('show');$('fArabic').focus()}
+function closeModal(){$('modalOverlay').classList.remove('show')}
+$('saveNode').onclick=()=>{const arabic=$('fArabic').value.trim();if(!arabic){toast('Bitte einen arabischen Eintrag eingeben');return}let n=editing?nodeBy(editing):null;if(!n){n={id:'id'+Date.now(),x:(Math.random()-.5)*360,y:(Math.random()-.5)*260};data.nodes.push(n)}Object.assign(n,{arabic,trans:$('fTrans').value.trim(),meaning:$('fMeaning').value.trim(),type:$('fType').value,notes:$('fNotes').value.trim()});save();closeModal();render();selectNode(n.id);toast('Knoten gespeichert')};
+$('cancelModal').onclick=closeModal;$('modalOverlay').onclick=e=>{if(e.target===$('modalOverlay'))closeModal()};
+$('addBtn').onclick=()=>openModal();$('emptyAdd').onclick=()=>openModal();
+$('connectBtn').onclick=()=>{connectMode=!connectMode;connectFrom=null;$('connectBtn').classList.toggle('active',connectMode);toast(connectMode?'Ersten Knoten auswählen':'Verbindungsmodus beendet')};
+$('detailBtn').onclick=()=>{if(selected)openDetail(selected)};
+function nodeDown(e){e.stopPropagation();const id=e.currentTarget.dataset.id;const n=nodeBy(id);if(connectMode)return;selectNode(id);drag={type:'node',id,startX:e.clientX,startY:e.clientY,ox:n.x,oy:n.y};svg.setPointerCapture(e.pointerId);svg.classList.add('dragging')}
+svg.addEventListener('pointerdown',e=>{if(e.target.closest('.node'))return;drag={type:'pan',startX:e.clientX,startY:e.clientY,tx,ty};svg.setPointerCapture(e.pointerId);svg.classList.add('dragging')});
+svg.addEventListener('pointermove',e=>{if(!drag)return;const dx=e.clientX-drag.startX,dy=e.clientY-drag.startY;if(drag.type==='node'){const n=nodeBy(drag.id);n.x=drag.ox+dx/scale;n.y=drag.oy+dy/scale;const g=[...nodesG.children].find(x=>x.dataset.id===drag.id);if(g)g.setAttribute('transform',`translate(${n.x},${n.y})`);renderEdgesOnly()}else{tx=drag.tx+dx;ty=drag.ty+dy;world.setAttribute('transform',`translate(${tx},${ty}) scale(${scale})`)}});
+svg.addEventListener('pointerup',()=>{if(drag?.type==='node')save();drag=null;svg.classList.remove('dragging')});
+function renderEdgesOnly(){edgesG.innerHTML='';for(const e of data.edges){const a=nodeBy(e.from),b=nodeBy(e.to);if(!a||!b)continue;const l=document.createElementNS('http://www.w3.org/2000/svg','line');l.setAttribute('x1',a.x);l.setAttribute('y1',a.y);l.setAttribute('x2',b.x);l.setAttribute('y2',b.y);l.setAttribute('class','edge');edgesG.append(l)}}
+svg.addEventListener('wheel',e=>{e.preventDefault();const old=scale;scale=Math.max(.35,Math.min(2.5,scale*(e.deltaY<0?1.1:.9)));const rect=svg.getBoundingClientRect(),px=e.clientX-rect.left,py=e.clientY-rect.top;tx=px-(px-tx)*scale/old;ty=py-(py-ty)*scale/old;render()},{passive:false});
+$('zoomIn').onclick=()=>{scale=Math.min(2.5,scale*1.2);render()};$('zoomOut').onclick=()=>{scale=Math.max(.35,scale/1.2);render()};$('resetBtn').onclick=()=>{scale=1;tx=$('stage').clientWidth/2;ty=$('stage').clientHeight/2;render()};
+$('search').oninput=e=>{const q=e.target.value.toLowerCase();[...nodesG.children].forEach(g=>{const n=nodeBy(g.dataset.id);g.classList.toggle('dim',!!q&&!`${n.arabic} ${n.trans} ${n.meaning} ${n.notes}`.toLowerCase().includes(q))})};
+function openDetail(id){const root=nodeBy(id);if(!root)return;detailRoot=id;$('detailHeading').textContent=`Detailansicht · ${root.arabic} · ${root.meaning||'Wurzel'}`;$('detailView').style.display='block';drawDetail()}
+function drawDetail(){const root=nodeBy(detailRoot);if(!root)return;const canvas=$('detailCanvas');canvas.innerHTML='';const cx=window.innerWidth>760?window.innerWidth*.5:window.innerWidth*.5,cy=window.innerHeight*.58;const children=data.edges.filter(e=>e.from===root.id||e.to===root.id).map(e=>nodeBy(e.from===root.id?e.to:e.from)).filter(Boolean);const rootEl=document.createElement('div');rootEl.className='detail-root';rootEl.style.left='50%';rootEl.style.top='58%';rootEl.innerHTML=`<b dir="rtl">${esc(root.arabic)}</b><small>${esc(root.meaning||'Wurzel')}</small>`;canvas.append(rootEl);
+ const rad=Math.min(260,Math.max(145,children.length*24));children.forEach((n,i)=>{const angle=(-Math.PI/2)+(Math.PI*2*i/Math.max(1,children.length));const x=50+Math.cos(angle)*rad/window.innerWidth*100,y=58+Math.sin(angle)*rad/window.innerHeight*100;const child=document.createElement('div');child.className='detail-child';child.style.left=x+'%';child.style.top=y+'%';child.innerHTML=`<b dir="rtl">${esc(n.arabic)}</b><small>${esc(n.meaning||labels[n.type])}</small>`;child.onclick=()=>selectNode(n.id);canvas.append(child)})}
+$('backBtn').onclick=()=>$('detailView').style.display='none';
+$('addChildBtn').onclick=()=>{openModal();$('fType').value='noun';const old=$('saveNode').onclick;$('saveNode').onclick=()=>{const arabic=$('fArabic').value.trim();if(!arabic)return;const n={id:'id'+Date.now(),arabic,trans:$('fTrans').value.trim(),meaning:$('fMeaning').value.trim(),type:$('fType').value,notes:$('fNotes').value.trim(),x:rootX(),y:rootY()};data.nodes.push(n);data.edges.push({from:detailRoot,to:n.id,label:'Wortbildung'});save();closeModal();render();drawDetail();toast('Wort hinzugefügt');$('saveNode').onclick=normalSave};};
+function rootX(){return nodeBy(detailRoot).x+160}function rootY(){return nodeBy(detailRoot).y+100}
+function normalSave(){$('saveNode').onclick=()=>{const arabic=$('fArabic').value.trim();if(!arabic){toast('Bitte einen arabischen Eintrag eingeben');return}let n=editing?nodeBy(editing):null;if(!n){n={id:'id'+Date.now(),x:(Math.random()-.5)*360,y:(Math.random()-.5)*260};data.nodes.push(n)}Object.assign(n,{arabic,trans:$('fTrans').value.trim(),meaning:$('fMeaning').value.trim(),type:$('fType').value,notes:$('fNotes').value.trim()});save();closeModal();render();selectNode(n.id);toast('Knoten gespeichert')}};normalSave();
+$('exportBtn').onclick=()=>{const blob=new Blob([JSON.stringify(data,null,2)],{type:'application/json'});const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='arabisches-wissensnetz.json';a.click();URL.revokeObjectURL(a.href);toast('Datensicherung erstellt')};
+$('importBtn').onclick=()=>$('fileInput').click();$('fileInput').onchange=async e=>{const f=e.target.files[0];if(!f)return;try{const x=JSON.parse(await f.text());if(!Array.isArray(x.nodes)||!Array.isArray(x.edges))throw Error();data=x;save();render();showNode(null);toast('Daten importiert')}catch(err){alert('Datei konnte nicht gelesen werden. Bitte eine gültige Sicherung auswählen.')}e.target.value=''};
+load();tx=window.innerWidth>760?$('stage').clientWidth/2:$('stage').clientWidth/2;ty=$('stage').clientHeight/2;render();if(data.nodes.length)showNode(null);
+if('serviceWorker' in navigator && location.protocol.startsWith('http'))navigator.serviceWorker.register('./sw.js').catch(()=>{});
+</script>
+</body></html>

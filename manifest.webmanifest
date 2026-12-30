@@ -1,0 +1,9 @@
+{
+  "name": "Arabisches Wissensnetz",
+  "short_name": "Wissensnetz",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#11151b",
+  "theme_color": "#11151b",
+  "description": "Persönliches arabisches Wurzel- und Wortnetzwerk"
+}
