@@ -1,1 +1,9 @@
-{"name":"Arabisches Wissensnetz","short_name":"Wissensnetz","start_url":"./","display":"standalone","background_color":"#111820","theme_color":"#111820","icons":[]}
+{
+  "name": "Lisan – Arabisches Sprachuniversum",
+  "short_name": "Lisan",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#10191f",
+  "theme_color": "#17232b",
+  "icons": []
+}
